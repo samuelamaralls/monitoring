@@ -1,0 +1,39 @@
+{{- if .Values.alertmanager.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "monitor-stack.alertmanager.fullname" . }}
+  labels:
+    app: alertmanager
+spec:
+  serviceName: {{ include "monitor-stack.alertmanager.fullname" . }}
+  replicas: {{ .Values.alertmanager.replicas }}
+  selector:
+    matchLabels:
+      app: alertmanager
+  template:
+    metadata:
+      labels:
+        app: alertmanager
+    spec:
+      containers:
+        - name: alertmanager
+          image: {{ .Values.alertmanager.image }}
+          ports:
+            - containerPort: {{ .Values.alertmanager.service.port }}
+              name: http
+          volumeMounts:
+            - name: data
+              mountPath: /alertmanager
+  {{- if .Values.alertmanager.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.alertmanager.persistence.size }}
+        storageClassName: {{ .Values.alertmanager.persistence.storageClass | quote }}
+  {{- end }}
+{{- end }}

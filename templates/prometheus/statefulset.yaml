@@ -1,0 +1,39 @@
+{{- if .Values.prometheus.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "monitor-stack.prometheus.fullname" . }}
+  labels:
+    app: prometheus
+spec:
+  serviceName: {{ include "monitor-stack.prometheus.fullname" . }}
+  replicas: {{ .Values.prometheus.replicas }}
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: {{ .Values.prometheus.image }}
+          ports:
+            - containerPort: {{ .Values.prometheus.service.port }}
+              name: http
+          volumeMounts:
+            - name: data
+              mountPath: /prometheus
+  {{- if .Values.prometheus.persistence.enabled }}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.prometheus.persistence.size }}
+        storageClassName: {{ .Values.prometheus.persistence.storageClass | quote }}
+  {{- end }}
+{{- end }}

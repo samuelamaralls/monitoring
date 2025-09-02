@@ -1,0 +1,17 @@
+{{- if .Values.grafana.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "monitor-stack.grafana.fullname" . }}-datasources
+data:
+  prometheus.yaml: |-
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        url: {{ tpl "http://{{ include \"monitor-stack.prometheus.fullname\" . }}.{{ .Release.Namespace }}.svc.cluster.local:9090" . }}
+        access: proxy
+        isDefault: true
+        version: 1
+        editable: false
+{{- end }}

@@ -1,0 +1,89 @@
+{{- if .Values.grafana.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "monitor-stack.grafana.fullname" . }}
+  labels:
+    app: grafana
+spec:
+  replicas: {{ .Values.grafana.replicas }}
+  selector:
+    matchLabels:
+      app: grafana
+  template:
+    metadata:
+      labels:
+        app: grafana
+    spec:
+      initContainers:
+        - name: reset-admin-password
+          image: {{ .Values.grafana.image }}
+          command:
+            - sh
+            - -c
+            - |
+              echo "Resetando senha do admin..."
+              grafana-cli admin reset-admin-password $(GF_SECURITY_ADMIN_PASSWORD)
+          env:
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "monitor-stack.grafana.fullname" . }}-credentials
+                  key: admin-password
+        - name: import-dashboards
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              mkdir -p /var/lib/grafana/dashboards
+              for f in /tmp/dashboards/*; do
+                cp -r "$f" /var/lib/grafana/dashboards/
+              done
+          volumeMounts:
+            - name: dashboards
+              mountPath: /tmp/dashboards
+            - name: data
+              mountPath: /var/lib/grafana/dashboards
+      containers:
+        - name: grafana
+          image: {{ .Values.grafana.image }}
+          ports:
+            - containerPort: {{ .Values.grafana.service.port }}
+              name: http
+          env:
+            - name: GF_SECURITY_ADMIN_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "monitor-stack.grafana.fullname" . }}-credentials
+                  key: admin-user
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "monitor-stack.grafana.fullname" . }}-credentials
+                  key: admin-password
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/grafana
+            - name: dashboards
+              mountPath: /var/lib/grafana/dashboards
+            - name: dashboards-provisioning
+              mountPath: /etc/grafana/provisioning/dashboards
+            - name: datasources
+              mountPath: /etc/grafana/provisioning/datasources
+      volumes:
+      {{- if .Values.grafana.persistence.enabled }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "monitor-stack.grafana.fullname" . }}-data
+      {{- end }}
+        - name: dashboards
+          configMap:
+            name: {{ include "monitor-stack.grafana.fullname" . }}-dashboards
+        - name: dashboards-provisioning
+          configMap:
+            name: {{ include "monitor-stack.grafana.fullname" . }}-dashboards-provisioning
+        - name: datasources
+          configMap:
+            name: {{ include "monitor-stack.grafana.fullname" . }}-datasources
+{{- end }}

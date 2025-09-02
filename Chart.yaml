@@ -1,0 +1,16 @@
+apiVersion: v2
+name: monitoring
+description: "Chart base de monitoramento modular para aplicações por sigla (Prometheus, Grafana, Alertmanager, Thanos opcional)"
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - monitoring
+  - prometheus
+  - grafana
+  - alertmanager
+  - thanos
+maintainers:
+  - name: DevOps Team
+    email: devops@example.com
+dependencies: []

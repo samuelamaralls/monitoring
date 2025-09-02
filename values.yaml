@@ -1,0 +1,65 @@
+sigla: ""
+
+prometheus:
+  enabled: true
+  image: prom/prometheus:latest
+  replicas: 1
+  persistence:
+    enabled: true
+    storageClass: standard
+    size: 10Gi
+  service:
+    enabled: true
+    type: ClusterIP
+    port: 9090
+  ingress:
+    enabled: false
+    className: nginx
+    hosts:
+      - prometheus.example.com
+    tls: []
+
+grafana:
+  enabled: true
+  adminUser: teste
+  adminPassword: teste
+  image: grafana/grafana:latest
+  replicas: 1
+  persistence:
+    enabled: true
+    storageClass: standard
+    size: 5Gi
+  service:
+    enabled: true
+    type: ClusterIP
+    port: 3000
+  ingress:
+    enabled: false
+    className: nginx
+    hosts:
+      - grafana.example.com
+    tls: []
+  datasources:
+    prometheus:
+      name: Prometheus
+      type: prometheus
+      isDefault: true
+
+alertmanager:
+  enabled: true
+  image: quay.io/prometheus/alertmanager:latest
+  replicas: 1
+  persistence:
+    enabled: true
+    storageClass: standard
+    size: 2Gi
+  service:
+    enabled: true
+    type: ClusterIP
+    port: 9093
+  ingress:
+    enabled: false
+    className: nginx
+    hosts:
+      - alertmanager.example.com
+    tls: []
